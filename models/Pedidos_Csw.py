@@ -68,6 +68,8 @@ class Pedidos_Csw():
             where
                 (c.observacao4 like '%REVISAR%'
                 OR c.observacao3 like '%REVISAR%'
+                OR c.observacao2 like '%REVISAR%'
+                OR c.observacao1 like '%REVISAR%'
                 )
                 and c.codEmpresa = 1
         """
