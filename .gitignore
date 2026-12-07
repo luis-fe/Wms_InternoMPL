@@ -1,1 +1,3 @@
 /ambiente.env
+# Backups CSV gerados pela tela Preparacao Inventario
+backups_inventario/

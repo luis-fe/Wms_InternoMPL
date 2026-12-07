@@ -1,5 +1,5 @@
-from models import inventarioModel
-from flask import Blueprint, jsonify, request
+from models import inventarioModel, PreparacaoInventario
+from flask import Blueprint, jsonify, request, send_file
 from functools import wraps
 import pandas as pd
 
@@ -133,3 +133,44 @@ def LimparTagsSaidaForaWms():
             end_dict[column_name] = row[column_name]
         end_data.append(end_dict)
     return jsonify(end_data)
+
+
+# ---------------- Preparação do inventário (backup CSV de "Reposicao".tagsreposicao)
+
+@inventario_routes.route('/api/PrepararInventario', methods=['POST'])
+@token_required
+def PrepararInventarioApi():
+    datas = request.get_json(silent=True) or {}
+    usuario = datas.get('codUsuario', '')
+    try:
+        return jsonify(PreparacaoInventario.PrepararInventario(usuario))
+    except Exception as erro:
+        return jsonify({'status': False, 'mensagem': f'Erro ao gerar o backup: {erro}'}), 500
+
+
+@inventario_routes.route('/api/DownloadPreparacaoInventario', methods=['GET'])
+@token_required
+def DownloadPreparacaoInventarioApi():
+    nome = request.args.get('arquivo', '')
+    caminho = PreparacaoInventario.CaminhoArquivo(nome)
+    if caminho is None:
+        return jsonify({'status': False, 'mensagem': 'Arquivo não encontrado.'}), 404
+    return send_file(caminho, mimetype='text/csv', as_attachment=True, download_name=nome)
+
+
+@inventario_routes.route('/api/ListarPreparacaoInventario', methods=['GET'])
+@token_required
+def ListarPreparacaoInventarioApi():
+    return jsonify(PreparacaoInventario.ListarArquivos())
+
+
+@inventario_routes.route('/api/LimparInventario', methods=['POST'])
+@token_required
+def LimparInventarioApi():
+    datas = request.get_json(silent=True) or {}
+    try:
+        retorno = PreparacaoInventario.LimparInventario(
+            datas.get('arquivo', ''), datas.get('codUsuario', ''), bool(datas.get('forcar', False)))
+        return jsonify(retorno)
+    except Exception as erro:
+        return jsonify({'status': False, 'mensagem': f'Erro ao limpar o inventário: {erro}'}), 500
