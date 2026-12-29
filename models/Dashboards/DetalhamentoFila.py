@@ -76,8 +76,13 @@ WHERE e.codNatureza = %s and e.codEmpresa = 1
         query_SaldoEnderecos = pd.read_sql(query_SaldoEnderecos, conn2, params=(natureza,))
 
 
-    caixa = caixapd.groupby(['numeroop', 'codreduzido']).apply(
-        lambda x: ', '.join(x['caixa'].astype(str) + ':' + x['pc'].astype(str))).reset_index(name='caixas')
+    # Sem caixas da qualidade na fila, o groupby().apply() devolve um DataFrame vazio
+    # (e não uma Series), e reset_index(name=...) dá TypeError.
+    if caixapd.empty:
+        caixa = pd.DataFrame(columns=['numeroop', 'codreduzido', 'caixas'])
+    else:
+        caixa = caixapd.groupby(['numeroop', 'codreduzido']).apply(
+            lambda x: ', '.join(x['caixa'].astype(str) + ':' + x['pc'].astype(str))).reset_index(name='caixas')
 
     detalalhaTags = pd.merge(detalalhaTags, caixa, on=['numeroop', 'codreduzido'], how='left')
     detalalhaTags = pd.merge(detalalhaTags, dadosOP, on='numeroop', how='left')
